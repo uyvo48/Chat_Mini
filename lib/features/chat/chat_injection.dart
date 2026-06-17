@@ -1,0 +1,64 @@
+import 'package:get_it/get_it.dart';
+
+import 'data/datasources/chat_remote_data_source.dart';
+import 'data/datasources/cloudinary_image_data_source.dart';
+import 'data/repositories/firestore_chat_repository.dart';
+import 'domain/repositories/chat_repository.dart';
+import 'domain/usecases/create_room.dart';
+import 'domain/usecases/listen_messages.dart';
+import 'domain/usecases/listen_rooms.dart';
+import 'domain/usecases/send_image_message.dart';
+import 'domain/usecases/send_message.dart';
+import 'presentation/bloc/chat_bloc.dart';
+import 'presentation/bloc/chat_rooms_bloc.dart';
+
+class ChatInjection {
+  const ChatInjection._();
+
+  static void register(
+    GetIt sl, {
+    ChatRepository? chatRepository,
+  }) {
+    if (chatRepository != null) {
+      sl.registerLazySingleton<ChatRepository>(() => chatRepository);
+    } else {
+      sl.registerLazySingleton<ImageUploadDataSource>(
+        () => CloudinaryImageDataSource(
+          cloudName: const String.fromEnvironment(
+            'CLOUDINARY_CLOUD_NAME',
+            defaultValue: 'dps61gjk5',
+          ),
+          uploadPreset: const String.fromEnvironment(
+            'CLOUDINARY_UPLOAD_PRESET',
+            defaultValue: 'Image_chat_mini',
+          ),
+        ),
+      );
+      sl.registerLazySingleton<ChatRemoteDataSource>(
+        () => FirestoreChatRemoteDataSource(sl(), sl()),
+      );
+      sl.registerLazySingleton<ChatRepository>(
+        () => FirestoreChatRepository(sl()),
+      );
+    }
+
+    sl.registerLazySingleton(() => ListenRooms(sl()));
+    sl.registerLazySingleton(() => CreateRoom(sl()));
+    sl.registerLazySingleton(() => ListenMessages(sl()));
+    sl.registerLazySingleton(() => SendMessage(sl()));
+    sl.registerLazySingleton(() => SendImageMessage(sl()));
+    sl.registerFactory(
+      () => ChatRoomsBloc(
+        listenRooms: sl(),
+        createRoom: sl(),
+      ),
+    );
+    sl.registerFactory(
+      () => ChatBloc(
+        listenMessages: sl(),
+        sendMessage: sl(),
+        sendImageMessage: sl(),
+      ),
+    );
+  }
+}

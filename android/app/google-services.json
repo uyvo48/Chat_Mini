@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1094890943544",
+    "project_id": "chat-mini-bc65c",
+    "storage_bucket": "chat-mini-bc65c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1094890943544:android:28e4597bace87a2164a2cd",
+        "android_client_info": {
+          "package_name": "com.example.chat_mini"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBYuMQJeaIjle_upPbOgnsQsdif_NkzqD4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
