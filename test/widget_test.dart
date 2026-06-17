@@ -6,6 +6,8 @@ import 'package:chat_mini/features/auth/domain/entities/app_user.dart';
 import 'package:chat_mini/features/auth/domain/repositories/auth_repository.dart';
 import 'package:chat_mini/features/chat/domain/entities/chat_message.dart';
 import 'package:chat_mini/features/chat/domain/entities/chat_room.dart';
+import 'package:chat_mini/features/chat/domain/entities/local_pending_image.dart';
+import 'package:chat_mini/features/chat/domain/repositories/chat_local_repository.dart';
 import 'package:chat_mini/features/chat/domain/repositories/chat_repository.dart';
 import 'package:chat_mini/injection_container.dart';
 import 'package:chat_mini/main.dart';
@@ -15,6 +17,7 @@ void main() {
     await AppInjection.init(
       authRepository: _FakeAuthRepository(),
       chatRepository: _FakeChatRepository(),
+      chatLocalRepository: _FakeChatLocalRepository(),
     );
   });
 
@@ -92,4 +95,34 @@ class _FakeChatRepository implements ChatRepository {
     required String contentType,
     required AppUser sender,
   }) async {}
+}
+
+class _FakeChatLocalRepository implements ChatLocalRepository {
+  @override
+  Future<LocalPendingImage> cachePendingImage({
+    required String roomId,
+    required Uint8List imageBytes,
+    required String fileName,
+    required String contentType,
+    required AppUser sender,
+  }) async {
+    return LocalPendingImage(
+      id: 'pending-image',
+      roomId: roomId,
+      senderId: sender.id,
+      senderEmail: sender.email,
+      filePath: '/tmp/$fileName',
+      fileName: fileName,
+      contentType: contentType,
+      createdAt: DateTime(2026),
+    );
+  }
+
+  @override
+  Future<List<LocalPendingImage>> loadPendingImages(String roomId) async {
+    return const [];
+  }
+
+  @override
+  Future<void> removePendingImage(String pendingImageId) async {}
 }

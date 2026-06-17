@@ -24,6 +24,7 @@ dependencies:
   bloc: ^9.2.1
   get_it: ^8.0.3
   image_picker: ^1.1.2
+  path_provider: ^2.1.5
   cloudinary_api: ^1.1.1
   cloudinary_url_gen: ^1.8.0
 

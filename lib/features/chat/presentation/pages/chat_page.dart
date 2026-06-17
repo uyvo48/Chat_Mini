@@ -85,15 +85,16 @@ class _ChatPageState extends State<ChatPage> {
             Expanded(
               child: BlocBuilder<ChatBloc, ChatState>(
                 builder: (context, state) {
-                  final hasPendingImage = state.pendingImage != null;
+                  final pendingImages = state.pendingImages;
+                  final hasPendingImages = pendingImages.isNotEmpty;
 
                   if (state.isLoading &&
                       state.messages.isEmpty &&
-                      !hasPendingImage) {
+                      !hasPendingImages) {
                     return const Center(child: CircularProgressIndicator());
                   }
 
-                  if (state.messages.isEmpty && !hasPendingImage) {
+                  if (state.messages.isEmpty && !hasPendingImages) {
                     return const Center(
                       child: Text(
                         'Chua co tin nhan nao. Hay bat dau cuoc tro chuyen.',
@@ -104,17 +105,19 @@ class _ChatPageState extends State<ChatPage> {
                   return ListView.separated(
                     reverse: true,
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                    itemCount:
-                        state.messages.length + (hasPendingImage ? 1 : 0),
+                    itemCount: state.messages.length + pendingImages.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 8),
                     itemBuilder: (context, index) {
-                      if (hasPendingImage && index == 0) {
+                      if (index < pendingImages.length) {
+                        final pendingImage = pendingImages[index];
                         return PendingImageBubble(
-                          imageBytes: state.pendingImage!.bytes,
+                          filePath: pendingImage.filePath,
+                          isUploading: state.uploadingPendingImageIds
+                              .contains(pendingImage.id),
                         );
                       }
 
-                      final messageIndex = hasPendingImage ? index - 1 : index;
+                      final messageIndex = index - pendingImages.length;
                       final message = state.messages[messageIndex];
                       return MessageBubble(
                         message: message,

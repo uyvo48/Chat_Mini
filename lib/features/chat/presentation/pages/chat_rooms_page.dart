@@ -3,7 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../auth/domain/entities/app_user.dart';
 import '../../domain/entities/chat_room.dart';
+import '../../domain/usecases/cache_pending_image.dart';
 import '../../domain/usecases/listen_messages.dart';
+import '../../domain/usecases/load_pending_images.dart';
+import '../../domain/usecases/remove_pending_image.dart';
 import '../../domain/usecases/send_image_message.dart';
 import '../../domain/usecases/send_message.dart';
 import '../bloc/chat_bloc.dart';
@@ -53,6 +56,9 @@ class _ChatRoomsPageState extends State<ChatRoomsPage> {
     final listenMessages = context.read<ListenMessages>();
     final sendMessage = context.read<SendMessage>();
     final sendImageMessage = context.read<SendImageMessage>();
+    final cachePendingImage = context.read<CachePendingImage>();
+    final loadPendingImages = context.read<LoadPendingImages>();
+    final removePendingImage = context.read<RemovePendingImage>();
 
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -62,6 +68,9 @@ class _ChatRoomsPageState extends State<ChatRoomsPage> {
               listenMessages: listenMessages,
               sendMessage: sendMessage,
               sendImageMessage: sendImageMessage,
+              cachePendingImage: cachePendingImage,
+              loadPendingImages: loadPendingImages,
+              removePendingImage: removePendingImage,
             ),
             child: ChatPage(
               room: room,

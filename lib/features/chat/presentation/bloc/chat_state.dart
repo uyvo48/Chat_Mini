@@ -1,6 +1,5 @@
-import 'dart:typed_data';
-
 import '../../domain/entities/chat_message.dart';
+import '../../domain/entities/local_pending_image.dart';
 
 enum ChatStatus {
   initial,
@@ -13,14 +12,16 @@ class ChatState {
   const ChatState({
     this.status = ChatStatus.initial,
     this.messages = const [],
-    this.pendingImage,
+    this.pendingImages = const [],
+    this.uploadingPendingImageIds = const [],
     this.isSending = false,
     this.errorMessage,
   });
 
   final ChatStatus status;
   final List<ChatMessage> messages;
-  final PendingImageMessage? pendingImage;
+  final List<LocalPendingImage> pendingImages;
+  final List<String> uploadingPendingImageIds;
   final bool isSending;
   final String? errorMessage;
 
@@ -30,30 +31,21 @@ class ChatState {
   ChatState copyWith({
     ChatStatus? status,
     List<ChatMessage>? messages,
-    PendingImageMessage? pendingImage,
+    List<LocalPendingImage>? pendingImages,
+    List<String>? uploadingPendingImageIds,
     bool? isSending,
     String? errorMessage,
     bool clearErrorMessage = false,
-    bool clearPendingImage = false,
   }) {
     return ChatState(
       status: status ?? this.status,
       messages: messages ?? this.messages,
-      pendingImage:
-          clearPendingImage ? null : pendingImage ?? this.pendingImage,
+      pendingImages: pendingImages ?? this.pendingImages,
+      uploadingPendingImageIds:
+          uploadingPendingImageIds ?? this.uploadingPendingImageIds,
       isSending: isSending ?? this.isSending,
       errorMessage:
           clearErrorMessage ? null : errorMessage ?? this.errorMessage,
     );
   }
-}
-
-class PendingImageMessage {
-  const PendingImageMessage({
-    required this.bytes,
-    required this.fileName,
-  });
-
-  final Uint8List bytes;
-  final String fileName;
 }

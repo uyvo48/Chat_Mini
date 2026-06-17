@@ -5,6 +5,7 @@ import 'package:get_it/get_it.dart';
 import 'features/auth/auth_injection.dart';
 import 'features/auth/domain/repositories/auth_repository.dart';
 import 'features/chat/chat_injection.dart';
+import 'features/chat/domain/repositories/chat_local_repository.dart';
 import 'features/chat/domain/repositories/chat_repository.dart';
 
 final sl = GetIt.instance;
@@ -15,6 +16,7 @@ class AppInjection {
   static Future<void> init({
     AuthRepository? authRepository,
     ChatRepository? chatRepository,
+    ChatLocalRepository? chatLocalRepository,
   }) async {
     await sl.reset();
 
@@ -27,6 +29,7 @@ class AppInjection {
     ChatInjection.register(
       sl,
       chatRepository: chatRepository,
+      chatLocalRepository: chatLocalRepository,
     );
   }
 

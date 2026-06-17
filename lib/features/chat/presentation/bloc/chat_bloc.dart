@@ -4,8 +4,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/app_exception.dart';
 import '../../domain/entities/chat_message.dart';
-import '../../domain/usecases/send_image_message.dart';
+import '../../domain/usecases/cache_pending_image.dart';
 import '../../domain/usecases/listen_messages.dart';
+import '../../domain/usecases/load_pending_images.dart';
+import '../../domain/usecases/remove_pending_image.dart';
+import '../../domain/usecases/send_image_message.dart';
 import '../../domain/usecases/send_message.dart';
 import 'chat_event.dart';
 import 'chat_state.dart';
@@ -15,9 +18,15 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     required ListenMessages listenMessages,
     required SendMessage sendMessage,
     required SendImageMessage sendImageMessage,
+    required CachePendingImage cachePendingImage,
+    required LoadPendingImages loadPendingImages,
+    required RemovePendingImage removePendingImage,
   })  : _listenMessages = listenMessages,
         _sendMessage = sendMessage,
         _sendImageMessage = sendImageMessage,
+        _cachePendingImage = cachePendingImage,
+        _loadPendingImages = loadPendingImages,
+        _removePendingImage = removePendingImage,
         super(const ChatState()) {
     on<ChatStarted>(_onStarted);
     on<ChatMessagesUpdated>(_onMessagesUpdated);
@@ -30,6 +39,9 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   final ListenMessages _listenMessages;
   final SendMessage _sendMessage;
   final SendImageMessage _sendImageMessage;
+  final CachePendingImage _cachePendingImage;
+  final LoadPendingImages _loadPendingImages;
+  final RemovePendingImage _removePendingImage;
 
   StreamSubscription<List<ChatMessage>>? _messagesSubscription;
 
@@ -45,6 +57,22 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     );
 
     await _messagesSubscription?.cancel();
+    try {
+      final pendingImages = await _loadPendingImages(event.roomId);
+      emit(
+        state.copyWith(
+          pendingImages: pendingImages,
+          clearErrorMessage: true,
+        ),
+      );
+    } catch (_) {
+      emit(
+        state.copyWith(
+          errorMessage: 'Khong the tai anh dang cho gui tu local.',
+        ),
+      );
+    }
+
     _messagesSubscription = _listenMessages(event.roomId).listen(
       (messages) {
         add(ChatMessagesUpdated(messages));
@@ -122,18 +150,29 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       return;
     }
 
-    emit(
-      state.copyWith(
-        isSending: true,
-        pendingImage: PendingImageMessage(
-          bytes: event.imageBytes,
-          fileName: event.fileName,
-        ),
-        clearErrorMessage: true,
-      ),
-    );
-
+    String? pendingImageId;
     try {
+      final pendingImage = await _cachePendingImage(
+        roomId: event.roomId,
+        imageBytes: event.imageBytes,
+        fileName: event.fileName,
+        contentType: event.contentType,
+        sender: event.sender,
+      );
+      pendingImageId = pendingImage.id;
+
+      emit(
+        state.copyWith(
+          isSending: true,
+          pendingImages: [pendingImage, ...state.pendingImages],
+          uploadingPendingImageIds: [
+            pendingImage.id,
+            ...state.uploadingPendingImageIds,
+          ],
+          clearErrorMessage: true,
+        ),
+      );
+
       await _sendImageMessage(
         roomId: event.roomId,
         imageBytes: event.imageBytes,
@@ -141,10 +180,16 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         contentType: event.contentType,
         sender: event.sender,
       );
+      await _removePendingImage(pendingImage.id);
       emit(
         state.copyWith(
           isSending: false,
-          clearPendingImage: true,
+          pendingImages: state.pendingImages
+              .where((image) => image.id != pendingImage.id)
+              .toList(),
+          uploadingPendingImageIds: state.uploadingPendingImageIds
+              .where((id) => id != pendingImage.id)
+              .toList(),
           clearErrorMessage: true,
         ),
       );
@@ -154,7 +199,8 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           isSending: false,
           status: ChatStatus.failure,
           errorMessage: error.message,
-          clearPendingImage: true,
+          uploadingPendingImageIds: _removeUploadingId(
+              state.uploadingPendingImageIds, pendingImageId),
         ),
       );
     } catch (_) {
@@ -163,10 +209,18 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           isSending: false,
           status: ChatStatus.failure,
           errorMessage: 'Da co loi xay ra. Vui long thu lai.',
-          clearPendingImage: true,
+          uploadingPendingImageIds: _removeUploadingId(
+              state.uploadingPendingImageIds, pendingImageId),
         ),
       );
     }
+  }
+
+  List<String> _removeUploadingId(List<String> ids, String? idToRemove) {
+    if (idToRemove == null) {
+      return ids;
+    }
+    return ids.where((id) => id != idToRemove).toList();
   }
 
   void _onFailureReceived(
