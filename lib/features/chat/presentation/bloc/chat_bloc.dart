@@ -4,7 +4,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/app_exception.dart';
 import '../../domain/entities/chat_message.dart';
+import '../../domain/usecases/cache_messages.dart';
 import '../../domain/usecases/cache_pending_image.dart';
+import '../../domain/usecases/load_cached_messages.dart';
 import '../../domain/usecases/listen_messages.dart';
 import '../../domain/usecases/load_pending_images.dart';
 import '../../domain/usecases/remove_pending_image.dart';
@@ -18,12 +20,16 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     required ListenMessages listenMessages,
     required SendMessage sendMessage,
     required SendImageMessage sendImageMessage,
+    required CacheMessages cacheMessages,
+    required LoadCachedMessages loadCachedMessages,
     required CachePendingImage cachePendingImage,
     required LoadPendingImages loadPendingImages,
     required RemovePendingImage removePendingImage,
   })  : _listenMessages = listenMessages,
         _sendMessage = sendMessage,
         _sendImageMessage = sendImageMessage,
+        _cacheMessages = cacheMessages,
+        _loadCachedMessages = loadCachedMessages,
         _cachePendingImage = cachePendingImage,
         _loadPendingImages = loadPendingImages,
         _removePendingImage = removePendingImage,
@@ -39,6 +45,8 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   final ListenMessages _listenMessages;
   final SendMessage _sendMessage;
   final SendImageMessage _sendImageMessage;
+  final CacheMessages _cacheMessages;
+  final LoadCachedMessages _loadCachedMessages;
   final CachePendingImage _cachePendingImage;
   final LoadPendingImages _loadPendingImages;
   final RemovePendingImage _removePendingImage;
@@ -58,9 +66,13 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
 
     await _messagesSubscription?.cancel();
     try {
+      final cachedMessages = await _loadCachedMessages(event.roomId);
       final pendingImages = await _loadPendingImages(event.roomId);
       emit(
         state.copyWith(
+          status:
+              cachedMessages.isEmpty ? ChatStatus.loading : ChatStatus.success,
+          messages: cachedMessages,
           pendingImages: pendingImages,
           clearErrorMessage: true,
         ),
@@ -75,7 +87,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
 
     _messagesSubscription = _listenMessages(event.roomId).listen(
       (messages) {
-        add(ChatMessagesUpdated(messages));
+        add(ChatMessagesUpdated(roomId: event.roomId, messages: messages));
       },
       onError: (error) {
         add(ChatFailureReceived('Khong the tai tin nhan: $error'));
@@ -83,10 +95,10 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     );
   }
 
-  void _onMessagesUpdated(
+  Future<void> _onMessagesUpdated(
     ChatMessagesUpdated event,
     Emitter<ChatState> emit,
-  ) {
+  ) async {
     emit(
       state.copyWith(
         status: ChatStatus.success,
@@ -94,6 +106,13 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         clearErrorMessage: true,
       ),
     );
+
+    try {
+      await _cacheMessages(
+        roomId: event.roomId,
+        messages: event.messages,
+      );
+    } catch (_) {}
   }
 
   Future<void> _onMessageSendRequested(

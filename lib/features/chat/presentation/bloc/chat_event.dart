@@ -14,8 +14,12 @@ class ChatStarted extends ChatEvent {
 }
 
 class ChatMessagesUpdated extends ChatEvent {
-  const ChatMessagesUpdated(this.messages);
+  const ChatMessagesUpdated({
+    required this.roomId,
+    required this.messages,
+  });
 
+  final String roomId;
   final List<ChatMessage> messages;
 }
 

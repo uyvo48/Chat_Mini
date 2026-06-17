@@ -11,8 +11,10 @@ import 'features/auth/domain/usecases/sign_up.dart';
 import 'features/auth/presentation/auth_gate.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/chat/domain/repositories/chat_repository.dart';
+import 'features/chat/domain/usecases/cache_messages.dart';
 import 'features/chat/domain/usecases/cache_pending_image.dart';
 import 'features/chat/domain/usecases/create_room.dart';
+import 'features/chat/domain/usecases/load_cached_messages.dart';
 import 'features/chat/domain/usecases/listen_messages.dart';
 import 'features/chat/domain/usecases/listen_rooms.dart';
 import 'features/chat/domain/usecases/load_pending_images.dart';
@@ -55,6 +57,8 @@ class MyApp extends StatelessWidget {
         RepositoryProvider<ListenMessages>.value(value: sl()),
         RepositoryProvider<SendMessage>.value(value: sl()),
         RepositoryProvider<SendImageMessage>.value(value: sl()),
+        RepositoryProvider<CacheMessages>.value(value: sl()),
+        RepositoryProvider<LoadCachedMessages>.value(value: sl()),
         RepositoryProvider<CachePendingImage>.value(value: sl()),
         RepositoryProvider<LoadPendingImages>.value(value: sl()),
         RepositoryProvider<RemovePendingImage>.value(value: sl()),

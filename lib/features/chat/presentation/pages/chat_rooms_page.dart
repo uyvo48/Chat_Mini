@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/utils/chat_time_formatter.dart';
 import '../../../auth/domain/entities/app_user.dart';
 import '../../domain/entities/chat_room.dart';
+import '../../domain/usecases/cache_messages.dart';
 import '../../domain/usecases/cache_pending_image.dart';
+import '../../domain/usecases/load_cached_messages.dart';
 import '../../domain/usecases/listen_messages.dart';
 import '../../domain/usecases/load_pending_images.dart';
 import '../../domain/usecases/remove_pending_image.dart';
@@ -56,6 +59,8 @@ class _ChatRoomsPageState extends State<ChatRoomsPage> {
     final listenMessages = context.read<ListenMessages>();
     final sendMessage = context.read<SendMessage>();
     final sendImageMessage = context.read<SendImageMessage>();
+    final cacheMessages = context.read<CacheMessages>();
+    final loadCachedMessages = context.read<LoadCachedMessages>();
     final cachePendingImage = context.read<CachePendingImage>();
     final loadPendingImages = context.read<LoadPendingImages>();
     final removePendingImage = context.read<RemovePendingImage>();
@@ -68,6 +73,8 @@ class _ChatRoomsPageState extends State<ChatRoomsPage> {
               listenMessages: listenMessages,
               sendMessage: sendMessage,
               sendImageMessage: sendImageMessage,
+              cacheMessages: cacheMessages,
+              loadCachedMessages: loadCachedMessages,
               cachePendingImage: cachePendingImage,
               loadPendingImages: loadPendingImages,
               removePendingImage: removePendingImage,
@@ -125,6 +132,7 @@ class _ChatRoomsPageState extends State<ChatRoomsPage> {
                 separatorBuilder: (_, __) => const Divider(height: 1),
                 itemBuilder: (context, index) {
                   final room = state.rooms[index];
+                  final lastMessage = _roomLastMessage(room);
                   return ListTile(
                     leading: CircleAvatar(
                       child: Text(room.name.characters.first.toUpperCase()),
@@ -135,11 +143,27 @@ class _ChatRoomsPageState extends State<ChatRoomsPage> {
                       overflow: TextOverflow.ellipsis,
                     ),
                     subtitle: Text(
-                      room.lastMessage ?? 'Chua co tin nhan',
+                      lastMessage,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    trailing: const Icon(Icons.chevron_right),
+                    trailing: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          ChatTimeFormatter.compact(room.updatedAt),
+                          style:
+                              Theme.of(context).textTheme.labelSmall?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                        ),
+                        const SizedBox(height: 4),
+                        const Icon(Icons.chevron_right, size: 20),
+                      ],
+                    ),
                     onTap: () => _openRoom(room),
                   );
                 },
@@ -167,6 +191,22 @@ class _ChatRoomsPageState extends State<ChatRoomsPage> {
         ],
       ),
     );
+  }
+
+  String _roomLastMessage(ChatRoom room) {
+    final message = room.lastMessage;
+    if (message == null || message.isEmpty) {
+      return 'Chua co tin nhan';
+    }
+
+    final senderEmail = room.lastSenderEmail;
+    if (senderEmail == null || senderEmail.isEmpty) {
+      return message;
+    }
+
+    final sender =
+        senderEmail == widget.currentUser.email ? 'Ban' : senderEmail;
+    return '$sender: $message';
   }
 }
 

@@ -30,6 +30,30 @@ class ChatMessageModel {
     );
   }
 
+  factory ChatMessageModel.fromJson(Map<String, dynamic> json) {
+    return ChatMessageModel(
+      id: json['id'] as String? ?? '',
+      senderId: json['senderId'] as String? ?? '',
+      senderEmail: json['senderEmail'] as String? ?? 'Unknown',
+      text: json['text'] as String? ?? '',
+      createdAt: DateTime.parse(json['createdAt'] as String),
+      type: _typeFromValue(json['type'] as String?),
+      imageUrl: json['imageUrl'] as String?,
+    );
+  }
+
+  factory ChatMessageModel.fromEntity(ChatMessage message) {
+    return ChatMessageModel(
+      id: message.id,
+      senderId: message.senderId,
+      senderEmail: message.senderEmail,
+      text: message.text,
+      createdAt: message.createdAt,
+      type: message.type,
+      imageUrl: message.imageUrl,
+    );
+  }
+
   final String id;
   final String senderId;
   final String senderEmail;
@@ -50,6 +74,18 @@ class ChatMessageModel {
     );
   }
 
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'senderId': senderId,
+      'senderEmail': senderEmail,
+      'text': text,
+      'createdAt': createdAt.toIso8601String(),
+      'type': _typeValue(type),
+      'imageUrl': imageUrl,
+    };
+  }
+
   static ChatMessageType _typeFromValue(String? value) {
     switch (value) {
       case 'image':
@@ -57,6 +93,15 @@ class ChatMessageModel {
       case 'text':
       default:
         return ChatMessageType.text;
+    }
+  }
+
+  static String _typeValue(ChatMessageType type) {
+    switch (type) {
+      case ChatMessageType.image:
+        return 'image';
+      case ChatMessageType.text:
+        return 'text';
     }
   }
 }

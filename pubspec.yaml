@@ -27,6 +27,7 @@ dependencies:
   path_provider: ^2.1.5
   cloudinary_api: ^1.1.1
   cloudinary_url_gen: ^1.8.0
+  cached_network_image: ^3.4.1
 
 dev_dependencies:
   flutter_test:

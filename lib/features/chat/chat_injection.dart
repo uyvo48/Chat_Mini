@@ -7,8 +7,10 @@ import 'data/repositories/chat_local_repository_impl.dart';
 import 'data/repositories/firestore_chat_repository.dart';
 import 'domain/repositories/chat_local_repository.dart';
 import 'domain/repositories/chat_repository.dart';
+import 'domain/usecases/cache_messages.dart';
 import 'domain/usecases/cache_pending_image.dart';
 import 'domain/usecases/create_room.dart';
+import 'domain/usecases/load_cached_messages.dart';
 import 'domain/usecases/listen_messages.dart';
 import 'domain/usecases/listen_rooms.dart';
 import 'domain/usecases/load_pending_images.dart';
@@ -65,6 +67,8 @@ class ChatInjection {
     sl.registerLazySingleton(() => ListenMessages(sl()));
     sl.registerLazySingleton(() => SendMessage(sl()));
     sl.registerLazySingleton(() => SendImageMessage(sl()));
+    sl.registerLazySingleton(() => CacheMessages(sl()));
+    sl.registerLazySingleton(() => LoadCachedMessages(sl()));
     sl.registerLazySingleton(() => CachePendingImage(sl()));
     sl.registerLazySingleton(() => LoadPendingImages(sl()));
     sl.registerLazySingleton(() => RemovePendingImage(sl()));
@@ -79,6 +83,8 @@ class ChatInjection {
         listenMessages: sl(),
         sendMessage: sl(),
         sendImageMessage: sl(),
+        cacheMessages: sl(),
+        loadCachedMessages: sl(),
         cachePendingImage: sl(),
         loadPendingImages: sl(),
         removePendingImage: sl(),

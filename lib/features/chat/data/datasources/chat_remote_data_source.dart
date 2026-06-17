@@ -86,7 +86,11 @@ class FirestoreChatRemoteDataSource implements ChatRemoteDataSource {
       await _roomsCollection.add({
         'name': cleanName,
         'createdBy': creator.id,
+        'createdByEmail': creator.email,
         'lastMessage': null,
+        'lastSenderEmail': null,
+        'lastMessageType': null,
+        'messageCount': 0,
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
@@ -124,6 +128,9 @@ class FirestoreChatRemoteDataSource implements ChatRemoteDataSource {
         });
         transaction.update(roomRef, {
           'lastMessage': cleanText,
+          'lastSenderEmail': sender.email,
+          'lastMessageType': 'text',
+          'messageCount': FieldValue.increment(1),
           'updatedAt': FieldValue.serverTimestamp(),
         });
       });
@@ -168,6 +175,9 @@ class FirestoreChatRemoteDataSource implements ChatRemoteDataSource {
         });
         transaction.update(roomRef, {
           'lastMessage': '[Anh]',
+          'lastSenderEmail': sender.email,
+          'lastMessageType': 'image',
+          'messageCount': FieldValue.increment(1),
           'updatedAt': FieldValue.serverTimestamp(),
         });
       });

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
+import '../../../../core/utils/chat_time_formatter.dart';
 import '../../domain/entities/chat_message.dart';
 
 class MessageBubble extends StatelessWidget {
@@ -57,32 +59,25 @@ class MessageBubble extends StatelessWidget {
                     message.imageUrl != null)
                   ClipRRect(
                     borderRadius: BorderRadius.circular(6),
-                    child: Image.network(
-                      message.imageUrl!,
+                    child: CachedNetworkImage(
+                      imageUrl: message.imageUrl!,
                       width: 220,
                       fit: BoxFit.cover,
-                      loadingBuilder: (context, child, progress) {
-                        if (progress == null) {
-                          return child;
-                        }
-                        return const SizedBox(
-                          width: 220,
-                          height: 160,
-                          child: Center(child: CircularProgressIndicator()),
-                        );
-                      },
-                      errorBuilder: (context, error, stackTrace) {
-                        return SizedBox(
-                          width: 220,
-                          height: 120,
-                          child: Center(
-                            child: Icon(
-                              Icons.broken_image_outlined,
-                              color: foregroundColor,
-                            ),
+                      placeholder: (context, url) => const SizedBox(
+                        width: 220,
+                        height: 160,
+                        child: Center(child: CircularProgressIndicator()),
+                      ),
+                      errorWidget: (context, url, error) => SizedBox(
+                        width: 220,
+                        height: 120,
+                        child: Center(
+                          child: Icon(
+                            Icons.broken_image_outlined,
+                            color: foregroundColor,
                           ),
-                        );
-                      },
+                        ),
+                      ),
                     ),
                   )
                 else
@@ -92,6 +87,13 @@ class MessageBubble extends StatelessWidget {
                           color: foregroundColor,
                         ),
                   ),
+                const SizedBox(height: 4),
+                Text(
+                  ChatTimeFormatter.compact(message.createdAt),
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: foregroundColor.withValues(alpha: 0.68),
+                      ),
+                ),
               ],
             ),
           ),

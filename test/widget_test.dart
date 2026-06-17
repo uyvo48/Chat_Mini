@@ -99,6 +99,17 @@ class _FakeChatRepository implements ChatRepository {
 
 class _FakeChatLocalRepository implements ChatLocalRepository {
   @override
+  Future<void> cacheMessages({
+    required String roomId,
+    required List<ChatMessage> messages,
+  }) async {}
+
+  @override
+  Future<List<ChatMessage>> loadCachedMessages(String roomId) async {
+    return const [];
+  }
+
+  @override
   Future<LocalPendingImage> cachePendingImage({
     required String roomId,
     required Uint8List imageBytes,

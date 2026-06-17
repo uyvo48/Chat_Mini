@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../../core/utils/chat_time_formatter.dart';
 import '../../../auth/domain/entities/app_user.dart';
 import '../../domain/entities/chat_room.dart';
 import '../bloc/chat_bloc.dart';
@@ -78,7 +79,32 @@ class _ChatPageState extends State<ChatPage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(widget.room.name),
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                widget.room.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                _roomSubtitle(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+              ),
+            ],
+          ),
+          actions: [
+            IconButton(
+              tooltip: 'Thong tin phong',
+              onPressed: _showRoomInfo,
+              icon: const Icon(Icons.info_outline),
+            ),
+          ],
         ),
         body: Column(
           children: [
@@ -155,5 +181,112 @@ class _ChatPageState extends State<ChatPage> {
       return 'image/webp';
     }
     return 'image/jpeg';
+  }
+
+  String _roomSubtitle() {
+    if (widget.room.messageCount <= 0) {
+      return 'Chua co tin nhan';
+    }
+    return '${widget.room.messageCount} tin nhan';
+  }
+
+  void _showRoomInfo() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      child:
+                          Text(widget.room.name.characters.first.toUpperCase()),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        widget.room.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                _RoomInfoTile(
+                  icon: Icons.person_outline,
+                  label: 'Nguoi tao',
+                  value: _createdByText(),
+                ),
+                _RoomInfoTile(
+                  icon: Icons.event_outlined,
+                  label: 'Tao luc',
+                  value: ChatTimeFormatter.detail(widget.room.createdAt),
+                ),
+                _RoomInfoTile(
+                  icon: Icons.update_outlined,
+                  label: 'Cap nhat gan nhat',
+                  value: ChatTimeFormatter.detail(widget.room.updatedAt),
+                ),
+                _RoomInfoTile(
+                  icon: Icons.chat_bubble_outline,
+                  label: 'So tin nhan',
+                  value: '${widget.room.messageCount}',
+                ),
+                _RoomInfoTile(
+                  icon: Icons.mark_chat_read_outlined,
+                  label: 'Tin cuoi',
+                  value: widget.room.lastMessage ?? 'Chua co tin nhan',
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  String _createdByText() {
+    if (widget.room.createdByEmail.isNotEmpty) {
+      return widget.room.createdByEmail;
+    }
+    if (widget.room.createdBy.isNotEmpty) {
+      return widget.room.createdBy;
+    }
+    return 'Khong ro';
+  }
+}
+
+class _RoomInfoTile extends StatelessWidget {
+  const _RoomInfoTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      dense: true,
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(icon),
+      title: Text(label),
+      subtitle: Text(
+        value,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
   }
 }
